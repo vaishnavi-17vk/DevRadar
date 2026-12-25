@@ -1,6 +1,8 @@
 from fastapi import FastAPI, HTTPException, Query
 from schemas import SearchResponse
 from services.github_services import search_github_repositories
+from schemas import NewsResponse
+from services.news_services import get_top_stories
 
 app = FastAPI()
 
@@ -28,3 +30,18 @@ def search_repositories(
 
     except ConnectionError as e:
         raise HTTPException(status_code=503, detail=str(e))
+
+@app.get("/news/top",response_model=NewsResponse)
+def top_news(
+    limit:int = Query(default=10,ge=1,le=30) 
+):
+    try:
+        stories=get_top_stories(limit)
+        return {
+            "total":len(stories),
+            "stories":stories
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=502,detail=str(e))
+    except ConnectionError as e:
+        raise HTTPException(status_code=503,detail=str(e))
