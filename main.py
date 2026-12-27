@@ -3,6 +3,9 @@ from schemas import SearchResponse
 from services.github_services import search_github_repositories
 from schemas import NewsResponse
 from services.news_services import get_top_stories
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError  
+from database import engine
 
 app = FastAPI()
 
@@ -45,3 +48,19 @@ def top_news(
         raise HTTPException(status_code=502,detail=str(e))
     except ConnectionError as e:
         raise HTTPException(status_code=503,detail=str(e))
+
+@app.get("/db-check")
+def check_database():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        return {
+            "status":"success",
+            "message":"Devradar connected to postgres"
+        }
+
+    except SQLAlchemyError:
+        raise HTTPException(
+            status_code=500,
+            details="Database connection failed"
+        )
